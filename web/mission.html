@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>J.A.R.V.I.S. — Mission Control</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <canvas id="bg-canvas"></canvas>
+  <div class="scanlines"></div>
+  <div class="vignette"></div>
+
+  <div class="hud" style="grid-template-rows: 54px 1fr;">
+    <header class="topbar">
+      <div class="brand">
+        <span class="status-dot"></span>
+        <span>J.A.R.V.I.S. // MISSION CONTROL</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <a href="/" class="hud-chip">← MAIN HUD</a>
+        <div id="m-clock" class="clock-time" style="font-size:20px;">--:--:--</div>
+      </div>
+    </header>
+
+    <main class="mission-grid">
+      <!-- Floating Hologram Report Pedestal (mirrors 2nd monitor in video!) -->
+      <section class="holo-stage">
+        <div class="panel-header" style="width:100%;position:absolute;top:12px;left:0;padding:0 16px;border:none;">
+          <span>ACTIVE REPORT HOLOGRAM</span>
+          <span id="m-report-name" class="panel-tag">STANDBY</span>
+        </div>
+        <div class="holo-pdf-card">
+          <iframe id="m-pdf-frame" class="pdf-frame" style="display:none;" title="Mission PDF"></iframe>
+          <div id="m-empty" class="holo-empty">
+            <div>생성된 보고서가 아직 없습니다</div>
+            <div style="opacity:0.65;">메인 HUD에서 항공권 또는 리서치 PDF를 실행하세요</div>
+          </div>
+        </div>
+        <div class="holo-ring"></div>
+        <div style="display:flex;gap:8px;z-index:3;position:absolute;bottom:14px;">
+          <button id="m-open-btn" class="hud-chip">데스크탑에서 열기</button>
+          <button id="m-print-btn" class="hud-chip active">프린터로 출력</button>
+        </div>
+      </section>
+
+      <!-- Right: Archive + Agents + Printers -->
+      <aside style="display:flex;flex-direction:column;gap:14px;min-height:0;">
+        <section class="panel" style="flex:1;">
+          <div class="panel-header">
+            <span>ORCA · AGENT PIPELINE</span>
+            <span id="m-agent-count" class="panel-tag">0 ACTIVE</span>
+          </div>
+          <div id="m-agents" class="agent-list" style="max-height:none;"></div>
+        </section>
+
+        <section class="panel" style="flex:1;">
+          <div class="panel-header">
+            <span>REPORT ARCHIVE</span>
+            <span id="m-report-count" class="panel-tag">0 PDF</span>
+          </div>
+          <div id="m-reports" class="schedule-list"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <span>CONNECTED PRINTERS</span>
+            <span class="panel-tag">SPOOL</span>
+          </div>
+          <div id="m-printers" style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">확인 중...</div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script src="/static/visualizer.js"></script>
+  <script src="/static/mission.js"></script>
+</body>
+</html>

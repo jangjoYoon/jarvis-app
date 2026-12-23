@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+data/settings.json
+data/schedule.json
+data/tts_cache/
+data/logs.json
+data/reports/*.html
+data/reports/*.pdf
+

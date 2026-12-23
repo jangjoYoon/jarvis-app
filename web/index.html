@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>J.A.R.V.I.S. — Local AI HUD</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <canvas id="bg-canvas"></canvas>
+  <div class="scanlines"></div>
+  <div class="vignette"></div>
+
+  <!-- Boot / Gesture Unlock Overlay -->
+  <div id="boot-overlay" class="boot-overlay">
+    <div class="boot-title">J.A.R.V.I.S.</div>
+    <div class="boot-sub">
+      음성 호출(<strong>"헤이 자비스" / "Hey Jarvis"</strong>), 항공권·웹 리서치 <strong>PDF 자동 생성</strong>, <strong>프린터 인쇄</strong>, 로컬 일정·시스템 모니터링.<br />
+      브라우저 보안 정책상 아래 버튼을 <strong>한 번 클릭</strong>해야 마이크 음성 호출이 켜집니다.
+    </div>
+    <button id="boot-btn" class="boot-btn">INITIALIZE SYSTEM</button>
+  </div>
+
+  <!-- Main HUD Grid -->
+  <div class="hud">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;">
+        <div class="brand">
+          <span id="status-dot" class="status-dot"></span>
+          <span>J.A.R.V.I.S.</span>
+          <span style="opacity:0.45;">•</span>
+          <span id="status-badge">ONLINE</span>
+        </div>
+        <div class="top-actions">
+          <a href="/mission" target="_blank" class="hud-chip" title="보조 모니터용 미션 컨트롤 열기">MISSION ↗</a>
+          <button id="btn-reports" class="hud-chip" title="최근 생성한 PDF 보고서 보기">REPORTS</button>
+          <button id="btn-settings" class="hud-chip" title="음성, AI 엔진, 프린터 설정">SETTINGS</button>
+        </div>
+      </div>
+
+      <div class="clock-box">
+        <div id="clock-time" class="clock-time">--:--:--</div>
+        <div id="clock-date" class="clock-date">----.--.-- · ---</div>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <!-- Left Column -->
+      <aside class="col-left">
+        <section class="panel">
+          <div class="panel-header">
+            <span>POWER · SYSTEM</span>
+            <span id="llm-tag" class="panel-tag">BUILTIN</span>
+          </div>
+          <div class="gauges-row">
+            <div class="gauge-card">
+              <div class="gauge-title">CPU</div>
+              <svg class="gauge-svg" viewBox="0 0 100 100">
+                <circle class="gauge-bg" cx="50" cy="50" r="38" />
+                <circle id="gauge-cpu" class="gauge-fill" cx="50" cy="50" r="38" stroke-dasharray="238.76" stroke-dashoffset="200" />
+                <text id="val-cpu" class="gauge-val" x="50" y="55" text-anchor="middle">0</text>
+              </svg>
+              <div id="sub-cpu" class="gauge-sub">CORE LOAD %</div>
+            </div>
+            <div class="gauge-card">
+              <div class="gauge-title">RAM</div>
+              <svg class="gauge-svg" viewBox="0 0 100 100">
+                <circle class="gauge-bg" cx="50" cy="50" r="38" />
+                <circle id="gauge-ram" class="gauge-fill amber" cx="50" cy="50" r="38" stroke-dasharray="238.76" stroke-dashoffset="160" />
+                <text id="val-ram" class="gauge-val" x="50" y="55" text-anchor="middle">0</text>
+              </svg>
+              <div id="sub-ram" class="gauge-sub">-- / -- GB</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <span>WEATHER</span>
+            <span id="weather-city" class="panel-tag" style="font-family:var(--font-body);font-size:10.5px;letter-spacing:0.04em;">서울</span>
+          </div>
+          <div class="weather-main">
+            <div id="weather-temp" class="weather-temp">--°</div>
+            <div id="weather-cond" class="weather-cond">로딩 중</div>
+          </div>
+          <div class="weather-meta">
+            <span>최저/최고 <strong id="weather-minmax">--/--°</strong></span>
+            <span>습도 <strong id="weather-hum">--%</strong></span>
+            <span>강수확률 <strong id="weather-rain">--%</strong></span>
+            <span>풍속 <strong id="weather-wind">--km/h</strong></span>
+          </div>
+        </section>
+
+        <section class="panel panel-log">
+          <div class="panel-header">
+            <span>SYSTEM LOG</span>
+            <span class="panel-tag">LIVE</span>
+          </div>
+          <div id="log-list" class="log-list"></div>
+        </section>
+      </aside>
+
+      <!-- Center Hero Orb -->
+      <section class="center-stage">
+        <div id="orb-trigger" class="reticle" title="클릭하거나 스페이스바를 눌러 음성 명령">
+          <div class="bracket tl"></div>
+          <div class="bracket tr"></div>
+          <div class="bracket bl"></div>
+          <div class="bracket br"></div>
+          <canvas id="orb-canvas"></canvas>
+          <div class="orb-center-label">
+            <div class="orb-name">J.A.R.V.I.S.</div>
+            <div id="orb-state" class="orb-state">ONLINE</div>
+          </div>
+        </div>
+
+        <div class="quick-prompts">
+          <button class="quick-btn" data-cmd="12월 25일부터 29일까지 3박 4일 도쿄 가는 항공권 알아봐 줘">도쿄 항공권 PDF</button>
+          <button class="quick-btn" data-cmd="방금 만든 PDF 프린터로 뽑아 줘">방금 PDF 인쇄</button>
+          <button class="quick-btn" data-cmd="오늘 날씨 어때?">날씨 브리핑</button>
+          <button class="quick-btn" data-cmd="시스템 상태 알려 줘">시스템 상태</button>
+          <button class="quick-btn" data-cmd="오늘 일정 알려 줘">일정 확인</button>
+        </div>
+      </section>
+
+      <!-- Right Column -->
+      <aside class="col-right">
+        <section class="panel">
+          <div class="panel-header">
+            <span>ORCA · AGENTS</span>
+            <span id="agent-count" class="panel-tag">0 ACTIVE</span>
+          </div>
+          <div id="agent-list" class="agent-list">
+            <div class="agent-detail" style="color:var(--text-muted);font-size:11px;">대기 중인 에이전트가 없습니다.</div>
+          </div>
+        </section>
+
+        <section class="panel panel-schedule">
+          <div class="panel-header">
+            <span>TODAY</span>
+            <span class="panel-tag">SCHEDULE</span>
+          </div>
+          <div id="schedule-list" class="schedule-list"></div>
+          <form id="schedule-form" class="sched-add">
+            <input id="sched-time" type="time" />
+            <input id="sched-title" type="text" placeholder="일정 추가..." />
+            <button type="submit" class="hud-chip">+</button>
+          </form>
+        </section>
+
+        <div class="ekg-box">
+          <canvas id="ekg-canvas"></canvas>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="bottom-bar">
+      <div id="subtitle" class="subtitle">명령을 기다리고 있습니다. '헤이 자비스' 또는 'Hey Jarvis'라고 불러 보세요.</div>
+      <div class="cmd-row">
+        <button id="mic-btn" class="mic-btn" title="마이크 연속 듣기 켜기/끄기">🎤</button>
+        <span id="mic-badge" class="hud-chip" style="white-space:nowrap;font-size:10px;padding:8px 9px;">MIC OFF</span>
+        <input id="cmd-input" type="text" placeholder="명령을 말하거나 입력하세요 (예: 12월 25일부터 29일까지 도쿄 가는 항공권 알아봐 줘)" autocomplete="off" />
+        <button id="send-btn" class="send-btn">SEND</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Floating Live Task Monitor (left side during running tasks) -->
+  <div id="task-overlay" class="task-overlay hidden">
+    <div class="overlay-head">
+      <span>● LIVE TASK EXECUTION</span>
+      <button id="close-task" class="hud-chip" style="padding:2px 6px;">✕</button>
+    </div>
+    <div id="task-body" class="overlay-body"></div>
+  </div>
+
+  <!-- Floating PDF Preview Window (right side, mirrors the Shorts video!) -->
+  <div id="report-overlay" class="report-overlay hidden">
+    <div class="overlay-head">
+      <span id="report-title">PDF REPORT PREVIEW</span>
+      <button id="close-report" class="hud-chip" style="padding:2px 6px;">✕</button>
+    </div>
+    <iframe id="pdf-frame" class="pdf-frame" title="PDF Preview"></iframe>
+    <div id="report-links" class="overlay-actions"></div>
+    <div class="overlay-actions">
+      <button id="btn-open-pdf" class="hud-chip">데스크탑에서 열기</button>
+      <button id="btn-print-pdf" class="hud-chip active">프린터로 출력</button>
+      <a id="btn-download-pdf" class="hud-chip" download>PDF 저장</a>
+    </div>
+  </div>
+
+  <!-- Print Confirmation Modal -->
+  <div id="print-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-title">
+        <span>PRINTER DISPATCH</span>
+        <button id="print-cancel-x" class="hud-chip" style="padding:2px 7px;">✕</button>
+      </div>
+      <div id="print-desc" style="font-size:12.5px;margin-bottom:12px;line-height:1.55;"></div>
+      <div class="field">
+        <label>출력할 프린터 선택</label>
+        <select id="printer-select"></select>
+      </div>
+      <div class="modal-actions">
+        <button id="print-cancel" class="hud-chip">취소</button>
+        <button id="print-confirm" class="boot-btn" style="padding:7px 16px;font-size:11px;">인쇄 실행</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-title">
+        <span>J.A.R.V.I.S. SETTINGS</span>
+        <button id="settings-close" class="hud-chip" style="padding:2px 7px;">✕</button>
+      </div>
+      <form id="settings-form">
+        <div class="form-grid">
+          <div class="field">
+            <label>음성 인식 언어 (STT)</label>
+            <select id="set-stt-lang">
+              <option value="ko-KR">한국어 (ko-KR, 한/영 호출 지원)</option>
+              <option value="en-US">영어 (en-US, Hey Jarvis 최적화)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>날씨 도시 이름</label>
+            <input id="set-city" type="text" placeholder="서울" />
+          </div>
+          <div class="field">
+            <label>음성 TTS 보이스 (edge-tts)</label>
+            <select id="set-voice">
+              <option value="ko-KR-InJoonNeural">ko-KR-InJoonNeural (남성/자비스 스타일)</option>
+              <option value="ko-KR-HyunsuMultilingualNeural">ko-KR-HyunsuMultilingualNeural (남성/부드러움)</option>
+              <option value="ko-KR-SunHiNeural">ko-KR-SunHiNeural (여성)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>AI 두뇌 (LLM 공급자)</label>
+            <select id="set-llm">
+              <option value="auto">자동 감지 (Ollama → API → 내장)</option>
+              <option value="ollama">로컬 Ollama (무료)</option>
+              <option value="gemini">Google Gemini API</option>
+              <option value="openai">OpenAI API</option>
+              <option value="anthropic">Anthropic Claude API</option>
+              <option value="builtin">내장 라우터만 사용</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Ollama 모델명</label>
+            <input id="set-ollama-model" type="text" placeholder="qwen2.5" />
+          </div>
+          <div class="field full">
+            <label>Gemini API Key (선택, 비워두면 기존 값 유지)</label>
+            <input id="set-gemini-key" type="password" placeholder="환경변수 GEMINI_API_KEY 사용 가능" />
+          </div>
+          <div class="field full">
+            <label>OpenAI API Key (선택)</label>
+            <input id="set-openai-key" type="password" placeholder="환경변수 OPENAI_API_KEY 사용 가능" />
+          </div>
+          <div class="field full">
+            <label>Anthropic API Key (선택)</label>
+            <input id="set-anthropic-key" type="password" placeholder="환경변수 ANTHROPIC_API_KEY 사용 가능" />
+          </div>
+          <div class="field full check-row">
+            <input id="set-voice-enabled" type="checkbox" />
+            <label for="set-voice-enabled">음성 답변(TTS) 활성화</label>
+          </div>
+          <div class="field full check-row">
+            <input id="set-clap-wake" type="checkbox" />
+            <label for="set-clap-wake">박수 소리로 깨우기 (실험적)</label>
+          </div>
+          <div class="field full check-row">
+            <input id="set-auto-open" type="checkbox" />
+            <label for="set-auto-open">PDF 생성 후 Windows에서 자동으로 열기</label>
+          </div>
+          <div class="field full check-row">
+            <input id="set-confirm-print" type="checkbox" />
+            <label for="set-confirm-print">프린터 출력 전 확인 창 띄우기 (용지 낭비 방지)</label>
+          </div>
+        </div>
+        <div id="llm-diag" style="margin-top:12px;font-family:var(--font-mono);font-size:10.5px;color:var(--cyan-soft);"></div>
+        <div class="modal-actions">
+          <button type="button" id="settings-cancel" class="hud-chip">닫기</button>
+          <button type="submit" class="boot-btn" style="padding:7px 18px;font-size:11px;">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/visualizer.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
